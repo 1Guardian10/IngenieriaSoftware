@@ -10,6 +10,7 @@ class Reserva extends Model
         'estado',
         'precio_final',
         'id_usuario',
+        'id_viaje',
     ];
 
     public function usuario()
@@ -17,9 +18,14 @@ class Reserva extends Model
         return $this->belongsTo(User::class, 'id_usuario');
     }
 
+    public function viaje()
+    {
+        return $this->belongsTo(Viaje::class, 'id_viaje');
+    }
+
     public function asientos()
     {
-        return $this->hasMany(Asiento::class, 'id_reserva');
+        return $this->belongsToMany(Asiento::class, 'asiento_reserva', 'id_reserva', 'id_asiento');
     }
 
     public function detallePagos()

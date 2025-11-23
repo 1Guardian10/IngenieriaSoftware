@@ -17,6 +17,11 @@
                     <a href="{{ route('reservas.index') }}" style="color: white; text-decoration: none; padding: 8px 15px; border-radius: 4px; {{ request()->routeIs('reservas.*') ? 'background-color: rgba(255,255,255,0.2);' : '' }}">
                         Mis Reservas
                     </a>
+                    @if(Auth::user()->rol->nombre === 'Chofer')
+                        <a href="{{ route('chofer.dashboard') }}" style="color: white; text-decoration: none; padding: 8px 15px; border-radius: 4px; {{ request()->routeIs('chofer.*') ? 'background-color: rgba(255,255,255,0.2);' : '' }}">
+                            Panel Chofer
+                        </a>
+                    @endif
                 @endif
             @endauth
         </div>

@@ -9,13 +9,12 @@ class Asiento extends Model
     protected $fillable = [
         'numero',
         'ubicacion',
-        'id_reserva',
         'id_vehiculo',
     ];
 
-    public function reserva()
+    public function reservas()
     {
-        return $this->belongsTo(Reserva::class, 'id_reserva');
+        return $this->belongsToMany(Reserva::class, 'asiento_reserva', 'id_asiento', 'id_reserva');
     }
 
     public function vehiculo()

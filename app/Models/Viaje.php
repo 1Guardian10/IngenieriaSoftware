@@ -29,4 +29,9 @@ class Viaje extends Model
     {
         return $this->belongsTo(Ruta::class, 'id_ruta');
     }
+
+    public function reservas()
+    {
+        return $this->hasMany(Reserva::class, 'id_viaje');
+    }
 }

@@ -22,11 +22,7 @@
                 <p><strong>Placa:</strong> {{ $vehiculo->placa }}</p>
                 <p><strong>Capacidad:</strong> {{ $vehiculo->capacidad }} pasajeros</p>
                 <p><strong>Estado:</strong> {{ ucfirst($vehiculo->estado) }}</p>
-                @php
-                    // Obtener el primer viaje activo (ordenado por fecha más próxima)
-                    $viaje = $vehiculo->viajes->first();
-                    $precio = $viaje ? $viaje->ruta->precio_base : 0;
-                @endphp
+                
                 @if($viaje)
                     <p><strong>Ruta:</strong> {{ $viaje->ruta->origen }} → {{ $viaje->ruta->destino }}</p>
                     <p><strong>Fecha de Salida:</strong> {{ \Carbon\Carbon::parse($viaje->fecha_salida)->format('d/m/Y') }} a las {{ \Carbon\Carbon::parse($viaje->hora_salida)->format('H:i') }}</p>
@@ -70,29 +66,36 @@
             <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 400px; margin: 0 auto 20px;">
                 @for ($i = 1; $i <= $vehiculo->capacidad; $i++)
                     @php
-                        $asiento = $vehiculo->asientos->firstWhere('numero', $i);
-                        $isReserved = $asiento && $asiento->id_reserva;
+                        // Verificar si el asiento está reservado PARA ESTE VIAJE ESPECÍFICO
+                        $isReserved = false;
+                        if ($viaje) {
+                            // Buscamos en las reservas de este viaje si alguna incluye este asiento
+                            // Nota: Esto puede ser ineficiente en bucles grandes, idealmente cargaríamos los asientos ocupados antes
+                            $isReserved = $viaje->reservas->flatMap->asientos->contains('numero', $i);
+                        }
+                        
                         $color = $isReserved ? '#dc3545' : '#28a745';
                         $cursor = $isReserved ? 'not-allowed' : 'pointer';
+                        $disabled = $isReserved || !$viaje; // Deshabilitar si está reservado O si no hay viaje
                     @endphp
                     
                     <div 
                         class="asiento {{ $isReserved ? 'reservado' : 'disponible' }}"
                         data-numero="{{ $i }}"
                         style="
-                            background-color: {{ $color }}; 
+                            background-color: {{ $disabled && !$isReserved ? '#ccc' : $color }}; 
                             color: white; 
                             padding: 15px; 
                             text-align: center; 
                             border-radius: 8px; 
                             font-weight: bold;
-                            cursor: {{ $cursor }};
+                            cursor: {{ $disabled ? 'not-allowed' : 'pointer' }};
                             user-select: none;
                         "
                     >
                         {{ $i }}
                     </div>
-                    <input type="checkbox" name="asientos[]" value="{{ $i }}" id="check-{{ $i }}" style="display: none;" {{ $isReserved ? 'disabled' : '' }}>
+                    <input type="checkbox" name="asientos[]" value="{{ $i }}" id="check-{{ $i }}" style="display: none;" {{ $disabled ? 'disabled' : '' }}>
                 @endfor
             </div>
 
@@ -118,7 +121,7 @@
 
 <script>
     const precioUnitario = {{ $precio }};
-    const maxAsientos = 2;
+    const maxAsientos = {{ $vehiculo->capacidad }};
     const asientos = document.querySelectorAll('.asiento.disponible');
     const totalSpan = document.getElementById('totalPrecio');
 
