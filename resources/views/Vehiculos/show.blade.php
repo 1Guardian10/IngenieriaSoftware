@@ -69,9 +69,11 @@
                         // Verificar si el asiento está reservado PARA ESTE VIAJE ESPECÍFICO
                         $isReserved = false;
                         if ($viaje) {
-                            // Buscamos en las reservas de este viaje si alguna incluye este asiento
-                            // Nota: Esto puede ser ineficiente en bucles grandes, idealmente cargaríamos los asientos ocupados antes
-                            $isReserved = $viaje->reservas->flatMap->asientos->contains('numero', $i);
+                            // Buscamos en las reservas ACTIVAS de este viaje si alguna incluye este asiento
+                            $isReserved = $viaje->reservas
+                                ->where('estado', '!=', 'cancelada')
+                                ->flatMap(fn($r) => $r->asientos)
+                                ->contains('numero', $i);
                         }
                         
                         $color = $isReserved ? '#dc3545' : '#28a745';

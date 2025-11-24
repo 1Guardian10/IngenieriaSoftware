@@ -46,6 +46,9 @@ class ReservaController extends Controller
         try {
             DB::beginTransaction();
 
+            // Inicializar array de asientos
+            $asientosParaReservar = [];
+
             // Verificar disponibilidad y crear asientos si no existen
             foreach ($request->asientos as $numero) {
                 $asiento = Asiento::firstOrCreate(
@@ -54,8 +57,9 @@ class ReservaController extends Controller
                 );
 
                 // Verificar si el asiento está ocupado EN ESTE VIAJE
-                // Buscamos si existe alguna reserva para este viaje que tenga este asiento
+                // Buscamos si existe alguna reserva ACTIVA (no cancelada) para este viaje que tenga este asiento
                 $ocupado = $viaje->reservas()
+                                 ->where('estado', '!=', 'cancelada')
                                  ->whereHas('asientos', function($q) use ($asiento) {
                                      $q->where('asientos.id', $asiento->id);
                                  })->exists();

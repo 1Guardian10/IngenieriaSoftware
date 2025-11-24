@@ -30,21 +30,33 @@ class VehiculoController extends Controller
             'asientos',
             'viajes' => function($query) {
                 $query->where('estado', '!=', 'cancelado')
-                      ->with('ruta');
+                      ->with([
+                          'ruta',
+                          'reservas' => function($q) {
+                              $q->where('estado', '!=', 'cancelada')
+                                ->with('asientos');
+                          }
+                      ]);
             }
         ]);
         
         // Obtener el viaje ACTIVO (programado o en curso) más próximo
-        // Filtramos viajes pasados (ayer o antes)
-        $viaje = $vehiculo->viajes->where('estado', '!=', 'cancelado')
-                          ->where('estado', '!=', 'completado')
-                          ->filter(function ($v) {
-                              return $v->fecha_salida >= Carbon::today();
-                          })
-                          ->sortBy(function($v) {
-                              return $v->fecha_salida->format('Y-m-d') . ' ' . $v->hora_salida->format('H:i:s');
-                          })
-                          ->first();
+        // Priorizamos viajes que tengan reservas activas
+        $viajesActivos = $vehiculo->viajes
+                          ->where('estado', '!=', 'cancelado')
+                          ->where('estado', '!=', 'completado');
+        
+        // Si hay viajes con reservas, priorizar esos
+        $viajeConReservas = $viajesActivos->filter(function($v) {
+            return $v->reservas->where('estado', '!=', 'cancelada')->count() > 0;
+        })->sortBy(function($v) {
+            return $v->fecha_salida->format('Y-m-d') . ' ' . $v->hora_salida->format('H:i:s');
+        })->first();
+        
+        // Si no hay viajes con reservas, tomar el más próximo
+        $viaje = $viajeConReservas ?? $viajesActivos->sortBy(function($v) {
+            return $v->fecha_salida->format('Y-m-d') . ' ' . $v->hora_salida->format('H:i:s');
+        })->first();
                           
         $precio = $viaje ? $viaje->ruta->precio_base : 0;
         
