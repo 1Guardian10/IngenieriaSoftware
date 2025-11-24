@@ -39,6 +39,7 @@ class ReservaController extends Controller
             return back()->withErrors(['msg' => 'No hay viajes disponibles para este vehículo.']);
         }
 
+        //sacar precio base de la ruta
         $precioUnitario = $viaje->ruta->precio_base;
         $total = count($request->asientos) * $precioUnitario;
 

@@ -23,7 +23,7 @@ class ChoferController extends Controller
         } else {
             $targetUserId = $user->id;
         }
-        
+        //buscamos el vehiculo del chofer
         $vehiculo = Vehiculo::with(['viajes' => function($q) {
             $q->where('estado', '!=', 'cancelado')->latest();
         }, 'viajes.ruta'])
